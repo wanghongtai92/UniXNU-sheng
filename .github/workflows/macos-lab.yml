@@ -142,6 +142,25 @@ jobs:
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/.cache/xnu-work
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/.cache/fakeroot
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/build/xnu
+      - name: Fix Ath12kWifi freebsd locked commit
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          tool = Path('device/drivers/Ath12kWifi/tools/fetch-sources.py')
+          text = tool.read_text()
+          print("=== fetch-sources.py snippet ===")
+          for line in text.splitlines():
+              if 'freebsd' in line.lower() or '95719d8a' in line.lower() or 'git' in line.lower():
+                  print(line)
+          PY
+          lock_dir="device/drivers/Ath12kWifi/deps/freebsd"
+          if [ ! -d "$lock_dir/.git" ]; then
+            git init "$lock_dir"
+            git -C "$lock_dir" remote add origin https://github.com/freebsd/freebsd-src.git
+          fi
+          git -C "$lock_dir" fetch --depth 1 origin 95719d8a895bf8170851e9844d9b4092b1d2b6fe
+          git -C "$lock_dir" checkout --detach FETCH_HEAD
       - name: Prepare installation
         working-directory: UniXNU
         run: |
